@@ -2,7 +2,6 @@
 
 from typing_extensions import Final
 
-from enum import StrEnum
 from mobilealerts import MeasurementType
 
 DOMAIN: Final = "mobile_alerts"

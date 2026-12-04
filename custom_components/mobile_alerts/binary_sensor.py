@@ -84,7 +84,8 @@ class MobileAlertesGatewayBinarySensor(BinarySensorEntity):
         self._attr_device_class = None
         self._attr_is_on = value
         if value and description.icon is not None:
-            self._attr_icon = description.icon.removesuffix("-off")
+            icon = description.icon
+            self._attr_icon = icon[:-4] if icon.endswith("-off") else icon
         self._attr_unique_id = f"{self._gateway.gateway_id}-{description.key}"
 
     @property
@@ -236,6 +237,7 @@ async def async_setup_entry(
     _LOGGER.debug("async_setup_entry %s", entry)
 
     coordinator: MobileAlertesBaseCoordinator = hass.data[DOMAIN][entry.entry_id]
+    coordinator.set_binary_sensor_entity_adder(async_add_entities)
     async_add_entities(create_gateway_binary_sensor_entities(coordinator.gateway))
 
     sensors: list[Sensor] = coordinator.gateway.sensors

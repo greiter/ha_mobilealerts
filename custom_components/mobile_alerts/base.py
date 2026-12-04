@@ -55,6 +55,16 @@ class MobileAlertesBaseCoordinator(DataUpdateCoordinator):
         self._gateway_ip: str | None = gateway.ip_address
         self._proxy.set_handler(self)
         self._entities: dict[Measurement, MobileAlertesEntity] = {}
+        self._binary_sensor_add_entities: Any | None = None
+        self._sensor_add_entities: Any | None = None
+
+    def set_binary_sensor_entity_adder(self, adder: Any) -> None:
+        """Register the binary-sensor entity adder for this config entry."""
+        self._binary_sensor_add_entities = adder
+
+    def set_sensor_entity_adder(self, adder: Any) -> None:
+        """Register the sensor entity adder for this config entry."""
+        self._sensor_add_entities = adder
 
     async def async_get_or_create_gateway_device(self) -> None:         
         _id = self._gateway.gateway_id
@@ -318,5 +328,5 @@ class MobileAlertesEntity(CoordinatorEntity, RestoreEntity):
             self._attr_extra_state_attributes,
         )
         return MobileAlertesExtraStoredData(
-            self._attr_extra_state_attributes
+            self._attr_extra_state_attributes or {}
         )
