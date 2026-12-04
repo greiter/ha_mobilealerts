@@ -53,6 +53,7 @@ class MobileAlertesBaseCoordinator(DataUpdateCoordinator):
         self._proxy: Proxy = proxy
         self._gateway: Gateway = gateway
         self._gateway_ip: str | None = gateway.ip_address
+        self._gateway_device_id: str | None = None
         self._proxy.set_handler(self)
         self._entities: dict[Measurement, MobileAlertesEntity] = {}
         self._binary_sensor_add_entities: Any | None = None
@@ -66,7 +67,7 @@ class MobileAlertesBaseCoordinator(DataUpdateCoordinator):
         """Register the sensor entity adder for this config entry."""
         self._sensor_add_entities = adder
 
-    async def async_get_or_create_gateway_device(self) -> None:         
+    async def async_get_or_create_gateway_device(self) -> str:
         _id = self._gateway.gateway_id
         mac = ":".join(a + b for a, b in zip(_id[::2], _id[1::2]))
         device_registry = dr.async_get(self.hass)
@@ -82,6 +83,8 @@ class MobileAlertesBaseCoordinator(DataUpdateCoordinator):
             hw_version=self._gateway.version,
         )
         _LOGGER.debug("async_get_or_create_gateway_device device: %s", device_entry)
+        self._gateway_device_id = device_entry.id
+        return device_entry.id
 
     async def _async_update_data(self):
         """Update state of the gateway."""
@@ -103,6 +106,13 @@ class MobileAlertesBaseCoordinator(DataUpdateCoordinator):
     def gateway(self) -> Gateway:
         """MobileAlerts gateway."""
         return self._gateway
+
+    @property
+    def gateway_device_id(self) -> str:
+        """Registered device ID for the MobileAlerts gateway."""
+        if self._gateway_device_id is None:
+            raise RuntimeError("Gateway device has not been registered")
+        return self._gateway_device_id
 
     @property
     def proxy(self) -> Proxy:
@@ -178,7 +188,7 @@ class MobileAlertesEntity(CoordinatorEntity, RestoreEntity):
             manufacturer=MANUFACTURER,
             model=self._sensor.model,
             name=self._sensor.name,
-            via_device=(DOMAIN, self._sensor.parent.gateway_id),
+            via_device_id=self._coordinator.gateway_device_id,
         )
 
         area_registry = ar.async_get(self.hass)

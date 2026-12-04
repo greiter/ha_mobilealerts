@@ -50,7 +50,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     for device in device_registry.devices.values():
         if (
-            entry.entry_id in device.config_entries
+            entry.entry_id == device.config_entry_id
             and (DOMAIN, gateway.gateway_id) not in device.identifiers
         ):
             for identifier in device.identifiers:
